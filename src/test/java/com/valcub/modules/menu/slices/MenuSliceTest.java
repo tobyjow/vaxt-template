@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -147,18 +148,26 @@ class MenuSliceTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         // 6. Query endpoints: search, tree, options
-        mockMvc.perform(get("/menus")
+        MvcResult listResult = mockMvc.perform(get("/menus")
                         .param("q", "Audit Logs Updated")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.items[0].name").value("Audit Logs Updated"));
+                .andExpect(jsonPath("$.data.items[0].name").value("Audit Logs Updated"))
+                .andReturn();
 
-        mockMvc.perform(get("/menus/tree")
+        MvcResult treeResult = mockMvc.perform(get("/menus/tree")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].item.id").value("system"));
+                .andExpect(jsonPath("$.data[0].item.id").value("system"))
+                .andReturn();
+
+        JsonNode listedMenu = objectMapper.readTree(listResult.getResponse().getContentAsString())
+                .at("/data/items/0");
+        JsonNode menuTree = objectMapper.readTree(treeResult.getResponse().getContentAsString()).path("data");
+        assertTrue(menuTree.findValues("item").contains(listedMenu),
+                "the same menu must have the same JSON fields and revision in the list and tree");
 
         mockMvc.perform(get("/menus/options/menus/create")
                         .header("Authorization", "Bearer " + token))

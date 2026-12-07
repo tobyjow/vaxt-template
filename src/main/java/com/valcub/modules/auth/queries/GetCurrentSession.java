@@ -106,13 +106,11 @@ public class GetCurrentSession {
         Set<String> visibleIds = new HashSet<>();
         for (String id : grantedIds) {
             String cursor = id;
-            Set<String> visited = new HashSet<>();
-            while (cursor != null && !DirectoryTree.ROOT.equals(cursor) && visited.add(cursor)) {
+            while (cursor != null && !DirectoryTree.ROOT.equals(cursor)) {
                 MenuSummary node = byId.get(cursor);
-                if (node == null) {
+                if (node == null || !visibleIds.add(cursor)) {
                     break;
                 }
-                visibleIds.add(cursor);
                 cursor = node.parentId();
             }
         }

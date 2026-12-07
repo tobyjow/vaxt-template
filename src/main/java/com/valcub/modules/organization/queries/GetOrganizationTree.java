@@ -1,6 +1,6 @@
 package com.valcub.modules.organization.queries;
 
-import com.valcub.modules.organization.domain.model.OrganizationNode;
+import com.valcub.modules.organization.queries.ListOrganizations.OrganizationItem;
 import com.valcub.modules.organization.repository.OrganizationRepository;
 import com.valcub.shared.domain.TreeNode;
 import com.valcub.shared.port.AccessRevisionPort;
@@ -17,26 +17,6 @@ import java.util.List;
 @RestController
 public class GetOrganizationTree {
 
-    public record OrganizationTreeItem(
-            String id,
-            String parentId,
-            String name,
-            int level,
-            boolean enabled,
-            long revision
-    ) {
-        static OrganizationTreeItem from(OrganizationNode node) {
-            return new OrganizationTreeItem(
-                    node.id(),
-                    node.parentId(),
-                    node.name(),
-                    node.level(),
-                    node.enabled(),
-                    node.version()
-            );
-        }
-    }
-
     private final AccessRevisionPort accessRevisionPort;
     private final OrganizationRepository organizationRepository;
 
@@ -50,11 +30,11 @@ public class GetOrganizationTree {
 
     @PreAuthorize("hasAuthority('organizations:query')")
     @GetMapping("/organizations/tree")
-    public ApiResponse<List<TreeNode<OrganizationTreeItem>>> handle() {
+    public ApiResponse<List<TreeNode<OrganizationItem>>> handle() {
         long revision = accessRevisionPort.currentRevision();
-        List<OrganizationTreeItem> orgs = organizationRepository.findAll(revision).stream()
-                .map(OrganizationTreeItem::from)
+        List<OrganizationItem> orgs = organizationRepository.findAll(revision).stream()
+                .map(OrganizationItem::from)
                 .toList();
-        return ApiResponse.ok(TreeNode.build(orgs, OrganizationTreeItem::id, OrganizationTreeItem::parentId));
+        return ApiResponse.ok(TreeNode.build(orgs, OrganizationItem::id, OrganizationItem::parentId));
     }
 }

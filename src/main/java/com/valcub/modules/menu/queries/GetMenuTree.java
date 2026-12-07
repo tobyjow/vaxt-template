@@ -1,7 +1,6 @@
 package com.valcub.modules.menu.queries;
 
-import com.valcub.modules.menu.domain.model.MenuKind;
-import com.valcub.modules.menu.domain.model.MenuNode;
+import com.valcub.modules.menu.queries.ListMenus.MenuItem;
 import com.valcub.modules.menu.repository.MenuRepository;
 import com.valcub.shared.domain.TreeNode;
 import com.valcub.shared.port.AccessRevisionPort;
@@ -18,38 +17,6 @@ import java.util.List;
 @RestController
 public class GetMenuTree {
 
-    public record MenuTreeItem(
-            String id,
-            String parentId,
-            String name,
-            MenuKind kind,
-            String path,
-            String permission,
-            int sortOrder,
-            boolean visible,
-            boolean cacheable,
-            boolean openInNewTab,
-            String icon,
-            long revision
-    ) {
-        static MenuTreeItem from(MenuNode node) {
-            return new MenuTreeItem(
-                    node.id(),
-                    node.parentId(),
-                    node.name(),
-                    node.kind(),
-                    node.path(),
-                    node.permission(),
-                    node.sortOrder(),
-                    node.visible(),
-                    node.cacheable(),
-                    node.openInNewTab(),
-                    node.icon(),
-                    node.version()
-            );
-        }
-    }
-
     private final AccessRevisionPort accessRevisionPort;
     private final MenuRepository menuRepository;
 
@@ -60,11 +27,11 @@ public class GetMenuTree {
 
     @PreAuthorize("hasAuthority('menus:query')")
     @GetMapping("/menus/tree")
-    public ApiResponse<List<TreeNode<MenuTreeItem>>> handle() {
+    public ApiResponse<List<TreeNode<MenuItem>>> handle() {
         long revision = accessRevisionPort.currentRevision();
-        List<MenuTreeItem> menus = menuRepository.findAll(revision).stream()
-                .map(MenuTreeItem::from)
+        List<MenuItem> menus = menuRepository.findAll(revision).stream()
+                .map(MenuItem::from)
                 .toList();
-        return ApiResponse.ok(TreeNode.build(menus, MenuTreeItem::id, MenuTreeItem::parentId));
+        return ApiResponse.ok(TreeNode.build(menus, MenuItem::id, MenuItem::parentId));
     }
 }

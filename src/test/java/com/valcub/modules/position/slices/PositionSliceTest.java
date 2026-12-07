@@ -56,17 +56,34 @@ class PositionSliceTest {
         mockMvc.perform(get(path).header("Authorization", auth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").isEmpty());
-        for (String term : new String[]{" ", "ad", "系统管理", "%", "_"}) {
+        for (String term : new String[]{" ", "%", "_"}) {
             mockMvc.perform(get(path).header("Authorization", auth).param("q", term))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data").isEmpty());
         }
-        mockMvc.perform(get(path).header("Authorization", auth).param("q", " ADMIN "))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(1))
-                .andExpect(jsonPath("$.data[0].username").value("admin"))
-                .andExpect(jsonPath("$.data[0].fullName").value("系统管理员"))
-                .andExpect(jsonPath("$.data[0].mobile").doesNotExist());
+        String username = "admin";
+        for (int mask = 0; mask < (1 << username.length()); mask++) {
+            StringBuilder query = new StringBuilder(" ");
+            for (int i = 0; i < username.length(); i++) {
+                char letter = username.charAt(i);
+                query.append((mask & (1 << i)) == 0 ? letter : Character.toUpperCase(letter));
+            }
+            mockMvc.perform(get(path).header("Authorization", auth).param("q", query.append(' ').toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.length()").value(1))
+                    .andExpect(jsonPath("$.data[0].username").value(username))
+                    .andExpect(jsonPath("$.data[0].fullName").value("系统管理员"))
+                    .andExpect(jsonPath("$.data[0].mobile").doesNotExist());
+        }
+        for (String identity : new String[]{username, "系统管理员"}) {
+            for (int length = 1; length < identity.length(); length++) {
+                for (String fragment : new String[]{identity.substring(0, length), identity.substring(length)}) {
+                    mockMvc.perform(get(path).header("Authorization", auth).param("q", fragment))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.data").isEmpty());
+                }
+            }
+        }
         mockMvc.perform(get(path).header("Authorization", auth).param("q", "系统管理员"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(2))

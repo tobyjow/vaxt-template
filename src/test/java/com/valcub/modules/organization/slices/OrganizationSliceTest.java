@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -110,19 +111,27 @@ class OrganizationSliceTest {
                 .andExpect(jsonPath("$.data.level").value(3));
 
         // Verify cascaded level on Platform Team via search
-        mockMvc.perform(get("/organizations")
+        MvcResult listResult = mockMvc.perform(get("/organizations")
                         .param("q", "Platform Team")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.items[0].level").value(4));
+                .andExpect(jsonPath("$.data.items[0].level").value(4))
+                .andReturn();
 
         // 4. Tree and options endpoints
-        mockMvc.perform(get("/organizations/tree")
+        MvcResult treeResult = mockMvc.perform(get("/organizations/tree")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].item.id").value("org-root"));
+                .andExpect(jsonPath("$.data[0].item.id").value("org-root"))
+                .andReturn();
+
+        JsonNode listedOrganization = objectMapper.readTree(listResult.getResponse().getContentAsString())
+                .at("/data/items/0");
+        JsonNode organizationTree = objectMapper.readTree(treeResult.getResponse().getContentAsString()).path("data");
+        assertTrue(organizationTree.findValues("item").contains(listedOrganization),
+                "the same organization must have the same JSON fields and revision in the list and tree");
 
         mockMvc.perform(get("/organizations/options/organizations/query")
                         .header("Authorization", "Bearer " + token))
